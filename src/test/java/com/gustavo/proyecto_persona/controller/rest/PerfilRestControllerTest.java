@@ -2,6 +2,7 @@ package com.gustavo.proyecto_persona.controller.rest;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.gustavo.proyecto_persona.DataProvider;
+import com.gustavo.proyecto_persona.dto.rest.PerfilAGuardarRDto;
 import com.gustavo.proyecto_persona.service.DetalleUsuarioService;
 import com.gustavo.proyecto_persona.service.JwtService;
 import com.gustavo.proyecto_persona.service.PerfilService;
@@ -14,6 +15,7 @@ import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 
 import java.security.Principal;
 
@@ -117,6 +119,58 @@ public class PerfilRestControllerTest {
             verify(perfilService, times(1))
                     .getPersonaPorId(id, "Gus123");
 
+        }
+    }
+
+    @Nested
+    class CrearPerilTests {
+
+        @Test
+        @WithMockUser(username = "Gus123")
+        public void crearPerfilIsInternalErrorServer() throws  Exception {
+            PerfilAGuardarRDto perfilAGuardarRDto = new PerfilAGuardarRDto("Gus123");
+            doThrow(new RuntimeException("Error interno en crear perfil."))
+                    .when(perfilService).guardarPersonaRest(perfilAGuardarRDto, "Gus123");
+
+
+            mockMvc.perform(post("/api/perfil/nuevo")
+                            .with(csrf())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(perfilAGuardarRDto)))
+                    .andExpect(status().isInternalServerError())
+                    .andExpect(jsonPath("$.error").value("Error interno del servidor"))
+                    .andExpect(jsonPath("$.mensaje").value("Error interno en crear perfil."));
+        }
+
+        @Test
+        @WithMockUser(username = "Gus123")
+        public void crearPerfilIsBadRequest() throws  Exception {
+            PerfilAGuardarRDto perfilAGuardarRDto = new PerfilAGuardarRDto("");
+
+
+            mockMvc.perform(post("/api/perfil/nuevo")
+                            .with(csrf())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(perfilAGuardarRDto)))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.error").value("Datos inválidos"))
+                    .andExpect(jsonPath("$.mensaje").value("El nombre de la persona es obligatorio."));
+        }
+
+        @Test
+        @WithMockUser(username = "Gus123")
+        public void crearPerfilIsOk () throws  Exception {
+            PerfilAGuardarRDto perfilAGuardarRDto = new PerfilAGuardarRDto("Universidad");
+
+            mockMvc.perform(post("/api/perfil/nuevo")
+                            .with(csrf())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(perfilAGuardarRDto)))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string("Se creo el Perfil correctamente."));
+
+            verify(perfilService, times(1))
+                    .guardarPersonaRest(perfilAGuardarRDto, "Gus123");
         }
     }
 

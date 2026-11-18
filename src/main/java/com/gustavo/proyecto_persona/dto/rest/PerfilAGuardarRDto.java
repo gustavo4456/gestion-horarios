@@ -8,6 +8,7 @@ import lombok.*;
 @AllArgsConstructor
 @NoArgsConstructor
 @ToString
+@EqualsAndHashCode
 public class PerfilAGuardarRDto {
     @NotBlank(message = "El nombre de la persona es obligatorio.")
     private String nombre;
