@@ -2,6 +2,7 @@ package com.gustavo.proyecto_persona.controller.rest;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.gustavo.proyecto_persona.DataProvider;
+import com.gustavo.proyecto_persona.dto.rest.PerfilAEditarRDto;
 import com.gustavo.proyecto_persona.dto.rest.PerfilAGuardarRDto;
 import com.gustavo.proyecto_persona.service.DetalleUsuarioService;
 import com.gustavo.proyecto_persona.service.JwtService;
@@ -171,6 +172,124 @@ public class PerfilRestControllerTest {
 
             verify(perfilService, times(1))
                     .guardarPersonaRest(perfilAGuardarRDto, "Gus123");
+        }
+    }
+
+    @Nested
+    class ActualizarPerfilTests {
+
+        @Test
+        @WithMockUser(username = "Gus123")
+        public void actualizarPerfilIsOk() throws Exception  {
+            PerfilAEditarRDto perfilAEditarRDto = new PerfilAEditarRDto(1L, "Universidad Editado");
+
+            mockMvc.perform(patch("/api/perfil/actualizar")
+                            .with(csrf())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(perfilAEditarRDto)))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string("Se actualizar los datos del perfil."));
+
+            verify(perfilService, times(1))
+                    .actualizarPersonaRest(perfilAEditarRDto, "Gus123");
+        }
+
+        @Test
+        @WithMockUser(username = "Gus123")
+        public void actualizarPerfilIsBadRequest() throws Exception {
+            PerfilAEditarRDto perfilAEditarRDto = new PerfilAEditarRDto(null, "");
+
+            mockMvc.perform(patch("/api/perfil/actualizar")
+                            .with(csrf())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(perfilAEditarRDto)))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.error").value("Datos inválidos"))
+                    .andExpect(jsonPath("$.mensaje").isNotEmpty());
+
+            verifyNoInteractions(perfilService);
+        }
+
+        @Test
+        @WithMockUser(username = "Gus123")
+        public void actualizarPerfilIsNotFound() throws Exception {
+            PerfilAEditarRDto perfilAEditarRDto = new PerfilAEditarRDto(9999L, "Universidad Editado");
+
+            doThrow(new EntityNotFoundException("No se encontro el perfil."))
+                    .when(perfilService).actualizarPersonaRest(perfilAEditarRDto, "Gus123");
+
+            mockMvc.perform(patch("/api/perfil/actualizar")
+                            .with(csrf())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(perfilAEditarRDto)))
+                    .andExpect(status().isNotFound())
+                    .andExpect(jsonPath("$.error").value("No encontrado"))
+                    .andExpect(jsonPath("$.mensaje").value("No se encontro el perfil."));
+        }
+
+        @Test
+        @WithMockUser(username = "Gus123")
+        public void actualizarPerfilIsInternalErrorServer() throws Exception {
+            PerfilAEditarRDto perfilAEditarRDto = new PerfilAEditarRDto(1L, "Universidad Editado");
+
+            doThrow(new RuntimeException("Error interno al actualizar perfil."))
+                    .when(perfilService).actualizarPersonaRest(perfilAEditarRDto, "Gus123");
+
+            mockMvc.perform(patch("/api/perfil/actualizar")
+                            .with(csrf())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(perfilAEditarRDto)))
+                    .andExpect(status().isInternalServerError())
+                    .andExpect(jsonPath("$.error").value("Error interno del servidor"))
+                    .andExpect(jsonPath("$.mensaje").value("Error interno al actualizar perfil."));
+        }
+    }
+
+    @Nested
+    class BorrarPerfilTests {
+
+        @Test
+        @WithMockUser(username = "Gus123")
+        public void borrarPerfilIsOk() throws Exception {
+            Long id = 1L;
+
+            mockMvc.perform(delete("/api/perfil/borrar/{id}", id)
+                            .with(csrf()))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string("Se elimino un perfil."));
+
+            verify(perfilService, times(1))
+                    .borrarPersona(id, "Gus123");
+        }
+
+        @Test
+        @WithMockUser(username = "Gus123")
+        public void borrarPerfilIsNotFound() throws Exception {
+            Long id = 9999L;
+
+            doThrow(new EntityNotFoundException("No se encontro el perfil."))
+                    .when(perfilService).borrarPersona(id, "Gus123");
+
+            mockMvc.perform(delete("/api/perfil/borrar/{id}", id)
+                            .with(csrf()))
+                    .andExpect(status().isNotFound())
+                    .andExpect(jsonPath("$.error").value("No encontrado"))
+                    .andExpect(jsonPath("$.mensaje").value("No se encontro el perfil."));
+        }
+
+        @Test
+        @WithMockUser(username = "Gus123")
+        public void borrarPerfilIsInternalErrorServer() throws Exception {
+            Long id = 1L;
+
+            doThrow(new RuntimeException("Error interno al borrar perfil."))
+                    .when(perfilService).borrarPersona(id, "Gus123");
+
+            mockMvc.perform(delete("/api/perfil/borrar/{id}", id)
+                            .with(csrf()))
+                    .andExpect(status().isInternalServerError())
+                    .andExpect(jsonPath("$.error").value("Error interno del servidor"))
+                    .andExpect(jsonPath("$.mensaje").value("Error interno al borrar perfil."));
         }
     }
 
