@@ -43,6 +43,11 @@
 			<scope>test</scope>
 		</dependency>
 
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-mail</artifactId>
+		</dependency>
+
 		<!-- Librerías para JWT -->
 		<dependency>
 			<groupId>io.jsonwebtoken</groupId>

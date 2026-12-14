@@ -31,3 +31,10 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### Spring Boot secrets & local config ###
+src/main/resources/application.properties
+*.env
+.env.*
+!.env.example
+!src/main/resources/application.properties.example
