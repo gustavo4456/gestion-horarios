@@ -59,6 +59,9 @@ public class Materia {
     @ManyToMany(mappedBy = "materias")
     private Set<Inscripcion> inscripciones = new HashSet<>();
 
+    @OneToMany(mappedBy = "materia", cascade = CascadeType.ALL, orphanRemoval = true)
+    private Set<Evaluacion> evaluaciones = new HashSet<>();
+
     public void agregarHorario(Horario horario) {
         this.horarios.add(horario);
         horario.setMateria(this);
